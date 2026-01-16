@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Invoice</title>
+  <link rel="stylesheet" href="/style.css" />
+
+  <style>
+    .summary-card{
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: #fff;
+      margin-top: 12px;
+    }
+    .summary-row{
+      display:flex;
+      justify-content:space-between;
+      font-size:14px;
+      margin: 6px 0;
+    }
+    .summary-row strong{
+      font-size:16px;
+    }
+
+    .result-box{
+      display:none;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #f9fafb;
+    }
+
+    .result-actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top:10px;
+      justify-content:flex-end;
+    }
+
+    .btn-link{
+      background:#111827;
+      color:#fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-decoration:none;
+      font-weight:800;
+      display:inline-block;
+    }
+    .btn-link:hover{ opacity:0.92; }
+
+    .mini{
+      font-size:12px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <div class="header">
+      <div class="title">
+        <h1>Create Invoice</h1>
+        <p>PayPal-style professional invoice PDF (INR)</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+
+        <!-- LEFT -->
+        <div>
+          <p class="section-title">Customer</p>
+
+          <div class="field">
+            <label>Bill To</label>
+            <input id="billTo" placeholder="Customer email / name" oninput="recalc()" />
+          </div>
+
+          <div class="row" style="margin-top:10px;">
+            <div class="field" style="flex:1;">
+              <label>Invoice No</label>
+              <input id="invoiceNo" value="0001" />
+            </div>
+
+            <div class="field" style="flex:1;">
+              <label>Invoice Date</label>
+              <input id="invoiceDate" type="date" oninput="recalc()" />
+            </div>
+
+            <div class="field" style="flex:1;">
+              <label>Due Date</label>
+              <input id="dueDate" type="date" oninput="recalc()" />
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:10px;">
+            <div class="field" style="flex:1;">
+              <label>Status</label>
+              <select id="status" onchange="recalc()">
+                <option value="UNPAID">UNPAID</option>
+                <option value="PAID">PAID</option>
+              </select>
+            </div>
+
+            <div class="field" style="flex:1;">
+              <label>Reference</label>
+              <input id="reference" placeholder="Example: Musaddik" oninput="recalc()" />
+            </div>
+
+            <div class="field" style="flex:1;">
+              <label>Subject</label>
+              <input id="subject" placeholder="Invoice for product / service" oninput="recalc()" />
+            </div>
+          </div>
+
+          <div class="mini">
+            Company details are fixed by default (Inamdar Enterprises).
+          </div>
+        </div>
+
+        <!-- RIGHT -->
+        <div>
+          <p class="section-title">Tax & Notes</p>
+
+          <div class="field">
+            <label>Tax %</label>
+            <input id="tax" type="number" value="9.6" oninput="recalc()" />
+            <div class="hint">Example: 9.6 (Tax applied on subtotal)</div>
+          </div>
+
+          <!-- LIVE SUMMARY -->
+          <div class="summary-card">
+            <div class="summary-row">
+              <span>Subtotal</span>
+              <span id="sumSubtotal">₹0.00</span>
+            </div>
+            <div class="summary-row">
+              <span>Item Discounts</span>
+              <span id="sumDiscount">-₹0.00</span>
+            </div>
+            <div class="summary-row">
+              <span>Tax</span>
+              <span id="sumTax">₹0.00</span>
+            </div>
+            <div class="summary-row">
+              <strong>Total</strong>
+              <strong id="sumTotal">₹0.00</strong>
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:10px;">
+            <label>Notes to Customer</label>
+            <textarea id="notes" placeholder="Write notes here..." oninput="recalc()"></textarea>
+          </div>
+
+          <div class="field" style="margin-top:10px;">
+            <label>Terms & Conditions</label>
+            <textarea id="terms" placeholder="Write terms & conditions here..." oninput="recalc()"></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ITEMS -->
+      <div class="items-wrap">
+        <p class="section-title">Items</p>
+
+        <div id="itemsList"></div>
+
+        <div class="btns">
+          <button class="btn-secondary" onclick="addItem()">+ Add Item</button>
+          <button class="btn-primary" onclick="generatePDF()">Generate PDF</button>
+        </div>
+
+        <!-- RESULT BOX -->
+        <div id="resultBox" class="result-box">
+          <b>✅ Invoice PDF Generated</b>
+          <div class="hint" id="resultPath"></div>
+
+          <div class="result-actions">
+            <a id="openBtn" class="btn-link" target="_blank">Open PDF</a>
+            <a id="downloadBtn" class="btn-secondary"
+               style="text-decoration:none; font-weight:800;" download>
+               Download PDF
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  let items = [];
+
+  function money(n){
+    return "₹" + Number(n || 0).toFixed(2);
+  }
+
+  function addItem(){
+    const idx = items.length;
+
+    items.push({
+      name: "",
+      desc: "",
+      qty: 1,
+      price: 0,
+      discount: 0
+    });
+
+    const container = document.getElementById("itemsList");
+
+    const div = document.createElement("div");
+    div.className = "item-card";
+    div.id = "itemCard_" + idx;
+
+    div.innerHTML = `
+      <div class="item-top">
+        <b>Item #${idx + 1}</b>
+        <button class="btn-danger" type="button" onclick="removeItem(${idx})">Remove</button>
+      </div>
+
+      <div class="item-grid">
+
+        <div>
+          <div class="field">
+            <label>Item Image (optional)</label>
+            <input type="file" accept="image/*" id="itemImage_${idx}" onchange="previewImage(${idx})" />
+            <div class="hint">PNG/JPG recommended</div>
+          </div>
+
+          <img class="preview-img" id="preview_${idx}" />
+        </div>
+
+        <div>
+          <div class="field">
+            <label>Item Name</label>
+            <input placeholder="Example: Binder Connector"
+              oninput="items[${idx}].name=this.value; recalc();" />
+          </div>
+
+          <div class="field" style="margin-top:10px;">
+            <label>Description</label>
+            <textarea placeholder="Write item description..."
+              oninput="items[${idx}].desc=this.value; recalc();"></textarea>
+          </div>
+
+          <div class="item-fields" style="margin-top:10px;">
+            <div class="field">
+              <label>Qty</label>
+              <input type="number" value="1" min="1"
+                oninput="items[${idx}].qty=Number(this.value || 0); recalc();" />
+            </div>
+
+            <div class="field">
+              <label>Price (₹)</label>
+              <input type="number" value="0" min="0"
+                oninput="items[${idx}].price=Number(this.value || 0); recalc();" />
+            </div>
+
+            <div class="field">
+              <label>Discount (₹)</label>
+              <input type="number" value="0" min="0"
+                oninput="items[${idx}].discount=Number(this.value || 0); recalc();" />
+            </div>
+          </div>
+
+          <div class="hint" style="margin-top:8px;">
+            Amount = (Qty × Price) - Discount
+          </div>
+        </div>
+      </div>
+    `;
+
+    container.appendChild(div);
+    recalc();
+  }
+
+  function removeItem(index){
+    items[index] = null;
+    const card = document.getElementById("itemCard_" + index);
+    if(card) card.remove();
+    recalc();
+  }
+
+  function previewImage(index){
+    const input = document.getElementById("itemImage_" + index);
+    const img = document.getElementById("preview_" + index);
+
+    if(!input.files || !input.files[0]){
+      img.style.display = "none";
+      img.src = "";
+      return;
+    }
+
+    const file = input.files[0];
+    const url = URL.createObjectURL(file);
+    img.src = url;
+    img.style.display = "block";
+  }
+
+  function recalc(){
+    const finalItems = items.filter(x => x !== null);
+
+    let subtotal = 0;
+    let discountTotal = 0;
+
+    for(const it of finalItems){
+      const qty = Number(it.qty || 0);
+      const price = Number(it.price || 0);
+      const discount = Number(it.discount || 0);
+
+      discountTotal += discount;
+      subtotal += (qty * price - discount);
+    }
+
+    const taxPercent = Number(document.getElementById("tax").value || 0);
+    const taxAmount = (subtotal * taxPercent) / 100;
+    const total = subtotal + taxAmount;
+
+    document.getElementById("sumSubtotal").innerText = money(subtotal);
+    document.getElementById("sumDiscount").innerText = "-"+money(discountTotal);
+    document.getElementById("sumTax").innerText = money(taxAmount);
+    document.getElementById("sumTotal").innerText = money(total);
+  }
+
+  function nextInvoiceNo(current){
+    const num = parseInt(current, 10);
+    if (isNaN(num)) return current;
+    const next = num + 1;
+    return String(next).padStart(current.length, "0");
+  }
+
+  async function generatePDF(){
+    const finalItems = items.filter(x => x !== null);
+
+    if(finalItems.length === 0){
+      alert("Please add at least 1 item.");
+      return;
+    }
+
+    for (let it of finalItems) {
+      if (!it.name || it.name.trim() === "") {
+        alert("Please enter Item Name for all items.");
+        return;
+      }
+      if (!it.qty || it.qty <= 0) {
+        alert("Qty must be at least 1.");
+        return;
+      }
+    }
+
+    const formData = new FormData();
+
+    const payload = {
+      billTo: document.getElementById("billTo").value,
+      invoiceNo: document.getElementById("invoiceNo").value,
+      invoiceDate: document.getElementById("invoiceDate").value,
+      dueDate: document.getElementById("dueDate").value,
+      reference: document.getElementById("reference").value,
+      subject: document.getElementById("subject").value,
+      notes: document.getElementById("notes").value,
+      terms: document.getElementById("terms").value,
+      tax: Number(document.getElementById("tax").value || 0),
+      status: document.getElementById("status").value,
+      items: finalItems
+    };
+
+    formData.append("data", JSON.stringify(payload));
+
+    // Keep image order (backend indexing)
+    for(let i=0; i<items.length; i++){
+      if(items[i] === null) continue;
+
+      const input = document.getElementById("itemImage_" + i);
+      if(input && input.files && input.files[0]){
+        formData.append("images", input.files[0]);
+      } else {
+        formData.append("images", new Blob([]), "no-image.png");
+      }
+    }
+
+    const res = await fetch("/generate", {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await res.json();
+
+    if(!data.success){
+      alert("Error: " + (data.error || "Unknown error"));
+      return;
+    }
+
+    const resultBox = document.getElementById("resultBox");
+    const resultPath = document.getElementById("resultPath");
+    const openBtn = document.getElementById("openBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+
+    resultBox.style.display = "block";
+    resultPath.innerText = "Saved: " + data.file;
+
+    openBtn.href = data.open;
+    downloadBtn.href = data.open;
+
+    // Auto invoice increment
+    const inv = document.getElementById("invoiceNo");
+    inv.value = nextInvoiceNo(inv.value);
+  }
+
+  // Default 1 item
+  addItem();
+</script>
+
+</body>
+</html>

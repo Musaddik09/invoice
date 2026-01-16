@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Invoice</title>
+
+<style>
+  @page { margin: 0; }
+  body{
+    margin:0;
+    font-family: Helvetica, Arial, sans-serif;
+    color:#111827;
+  }
+
+  .page{
+    padding: 28px 30px;
+  }
+
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:24px;
+  }
+
+  .seller{
+    font-size:13px;
+    line-height:1.45;
+    max-width: 520px;
+    color:#111827;
+  }
+
+  .seller b{
+    font-size:14px;
+  }
+
+  .invoiceTitle{
+    font-size:28px;
+    font-weight:800;
+    letter-spacing:.3px;
+    color:#111827;
+  }
+
+  .billTo{
+    margin-top:18px;
+    font-size:13px;
+    color:#111827;
+  }
+
+  .billTo .label{
+    font-weight:800;
+    letter-spacing:.6px;
+    text-transform:uppercase;
+    margin-bottom:6px;
+    display:block;
+  }
+
+  .summaryWrap{
+    margin-top:8px;
+    width: 340px;
+    margin-left:auto;
+    font-size:13px;
+    color:#111827;
+  }
+
+  .summaryRow{
+    display:flex;
+    justify-content:space-between;
+    padding:5px 0;
+  }
+
+  .summaryRow .left{
+    color:#374151;
+  }
+
+  .hr{
+    height:1px;
+    background:#e5e7eb;
+    margin:10px 0;
+  }
+
+  .summaryTotal{
+    display:flex;
+    justify-content:space-between;
+    font-weight:900;
+    font-size:14px;
+    padding-top:2px;
+  }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:18px;
+    font-size:13px;
+  }
+
+  thead th{
+    text-align:left;
+    font-size:12px;
+    letter-spacing:.6px;
+    padding:10px 8px;
+    border-bottom:1px solid #e5e7eb;
+    text-transform:uppercase;
+    color:#111827;
+  }
+
+  tbody td{
+    padding:10px 8px;
+    border-bottom:1px solid #e5e7eb;
+    vertical-align:top;
+    color:#111827;
+  }
+
+  .colNo{ width:45px; color:#374151; }
+  .colQty{ width:95px; }
+  .colPrice{ width:120px; }
+  .colDisc{ width:120px; }
+  .colAmt{ width:140px; text-align:right; }
+
+  .muted{
+    color:#6b7280;
+    font-size:12px;
+    margin-top:4px;
+    line-height:1.35;
+    white-space:pre-wrap;
+  }
+
+  .img{
+    width:52px;
+    height:52px;
+    object-fit:cover;
+    border-radius:10px;
+    border:1px solid #e5e7eb;
+    margin-bottom:6px;
+    display:block;
+  }
+
+  .metaBlock{
+    margin-top:16px;
+    font-size:13px;
+    line-height:1.6;
+    color:#111827;
+  }
+
+  .metaBlock .title{
+    font-weight:900;
+    letter-spacing:.6px;
+    text-transform:uppercase;
+    display:block;
+    margin-bottom:6px;
+  }
+
+  .sectionTitle{
+    margin-top:18px;
+    font-size:13px;
+    font-weight:900;
+    letter-spacing:.6px;
+    text-transform:uppercase;
+    color:#111827;
+  }
+
+  .para{
+    margin-top:6px;
+    font-size:13px;
+    line-height:1.55;
+    color:#111827;
+    white-space:pre-wrap;
+  }
+
+  /* Keep Amount Due on same page */
+  .bottomRow{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    margin-top:16px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .amountDue{
+    text-align:right;
+  }
+
+  .amountDue .value{
+    font-size:18px;
+    font-weight:900;
+  }
+
+  .amountDue .label{
+    margin-top:4px;
+    font-size:12px;
+    font-weight:900;
+    letter-spacing:.6px;
+    text-transform:uppercase;
+    color:#111827;
+  }
+
+  /* Paid / Unpaid Stamp */
+  .stamp{
+    position:fixed;
+    right:40px;
+    top:110px;
+    font-size:38px;
+    font-weight:900;
+    padding:10px 16px;
+    border-radius:12px;
+    border:4px solid rgba(0,128,0,0.20);
+    color:rgba(0,128,0,0.20);
+    transform:rotate(-18deg);
+    text-transform:uppercase;
+  }
+  .stamp.UNPAID{
+    border-color:rgba(220,38,38,0.20);
+    color:rgba(220,38,38,0.20);
+  }
+</style>
+</head>
+
+<body>
+  <div class="page">
+
+    <div class="stamp {{status}}">{{status}}</div>
+
+    <div class="top">
+      <div class="seller">
+        <b>Inamdar Enterprises</b><br>
+        Khanjire Industrial Estate, near Khanjire petrol pump circle.<br>
+        Ganesh Nagar, Ichalkaranji 416115<br>
+        INDIA<br>
+        Phone: +91 98344 83776; inamdarindustries@gmail.com
+      </div>
+
+      <div class="invoiceTitle">INVOICE</div>
+    </div>
+
+    <div class="billTo">
+      <span class="label">BILL TO</span>
+      {{billTo}}
+    </div>
+
+    <div class="summaryWrap">
+      <div class="summaryRow">
+        <span class="left">Subtotal</span>
+        <span>₹{{subtotal}}</span>
+      </div>
+      <div class="summaryRow">
+        <span class="left">Item discounts</span>
+        <span>-₹{{discount}}</span>
+      </div>
+      <div class="summaryRow">
+        <span class="left">{{taxLabel}}</span>
+        <span>₹{{tax}}</span>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="summaryTotal">
+        <span>TOTAL</span>
+        <span>₹{{total}}</span>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th class="colNo">no</th>
+          <th>Items and description</th>
+          <th class="colQty">Qty/Hrs</th>
+          <th class="colPrice">Price</th>
+          <th class="colDisc">Discount</th>
+          <th class="colAmt">Amount(₹)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{rows}}
+      </tbody>
+    </table>
+
+    <div class="metaBlock">
+      <span class="title">INVOICE</span>
+      Invoice no: {{invoiceNo}}<br>
+      Invoice date: {{invoiceDate}}<br>
+      Reference: {{reference}}<br>
+      Due date: {{dueDate}}
+    </div>
+
+    <div class="sectionTitle">Notes to customer</div>
+    <div class="para">{{notes}}</div>
+
+    <div class="sectionTitle">Terms and conditions</div>
+    <div class="para">{{terms}}</div>
+
+    <div class="bottomRow">
+      <div></div>
+      <div class="amountDue">
+        <div class="value">₹{{total}}</div>
+        <div class="label">Amount due</div>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
